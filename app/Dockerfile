@@ -13,7 +13,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY --chown=appuser:appgroup app.py ./
+COPY --chown=appuser:appgroup app.py local_store.py monitoring.py ./
 COPY --chown=appuser:appgroup templates ./templates
 
 USER 10001:10001
