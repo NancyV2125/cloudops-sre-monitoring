@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor U as Visitor Browser
+  participant FB as Firebase Hosting
+  participant FN as Feedback API (2nd gen)
+  participant SM as Secret Manager
+  participant FS as Firestore
+
+  U->>FB: GET /
+  FB-->>U: 200 OK (HTML/CSS/JS, Security Headers)
+  U->>FN: OPTIONS /feedback (Origin)
+  FN-->>U: 204 No Content (CORS headers)
+  U->>FN: POST /feedback (name, email, message)
+  FN->>FN: Validator.validate_payload() & sanitize
+  FN->>SM: IP_HASH_SALT (injected env secret)
+  FN->>FS: Check/increment rate_limits/{ip_hash}_{window}
+  alt Limit exceeded
+    FS-->>FN: count >= max
+    FN-->>U: 429 Too Many Requests + Retry-After
+  else Within limit
+    FN->>FS: Set feedback/{uuid} (TTL +180d)
+    FS-->>FN: OK
+    FN-->>U: 201 Created {message_id, status: NEW}
+  end
+

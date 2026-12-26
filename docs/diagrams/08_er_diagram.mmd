@@ -1,0 +1,22 @@
+erDiagram
+  FEEDBACK {
+    string message_id PK "UUID v4 document ID"
+    string name "2-80 chars sanitised"
+    string email "Validated lowercase email"
+    string message "1-1000 chars sanitised"
+    string created_at "UTC ISO-8601 timestamp"
+    string status "NEW | READ | ARCHIVED"
+    string source_ip_hash "Salted SHA-256 hex (64)"
+    timestamp ttl "UTC + 180 days"
+  }
+
+  RATE_LIMITS {
+    string doc_id PK "ip_hash + window_start"
+    string source_ip_hash "Salted SHA-256 hex (64)"
+    int window_start "Epoch seconds bucket"
+    int count "Requests in window"
+    timestamp ttl "UTC + window + 1h"
+  }
+
+  FEEDBACK }o--|| RATE_LIMITS : "throttled by source_ip_hash"
+

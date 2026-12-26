@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph Client["Client Tier"]
+    Browser["Desktop / Mobile Browser\n(>= 375 px)"]
+  end
+
+  subgraph GCP["Google Cloud Platform (asia-south1)"]
+    FH["Firebase Hosting CDN\n(HTTPS, no public bucket)"]
+    CF["Cloud Run function (2nd gen)\nfeedback-api (Python 3.12)\nmax=3, min=0"]
+    SM["Secret Manager\nfeedback-ip-hash-salt"]
+    CR["Cloud Run Service\ncloudops-dashboard\nGunicorn :8080, non-root"]
+    AR["Artifact Registry\ncloudops-dashboard (keep 5)"]
+    FS[("Firestore Native Mode\n(default) + isolation-test DB")]
+    OBS["Cloud Logging + Monitoring\nAlerts, Uptime, USD 1 Budget"]
+  end
+
+  subgraph Azure["Microsoft Azure"]
+    SWA["Azure Static Web Apps\n(Free Tier Replica)"]
+  end
+
+  Browser -->|HTTPS| FH
+  Browser -->|HTTPS| SWA
+  Browser -->|HTTPS POST| CF
+  Browser -->|HTTPS GET| CR
+  CF --> SM
+  CF --> FS
+  CR --> FS
+  AR --> CR
+  CF & CR & FH --> OBS
+

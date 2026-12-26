@@ -1,0 +1,17 @@
+flowchart TD
+  A["Push / Pull Request"] --> B["Lint: flake8, hadolint, tflint"]
+  B --> C["Unit Tests: pytest (M2, M3, Audit)"]
+  C --> D["Docker Build (<200 MB) + Gitleaks"]
+  D --> E{"All Checks Pass?"}
+  E -- No --> X["Block Deploy & Fail Pipeline"]
+  E -- Yes --> F{"Branch / Event?"}
+  F -- Pull Request --> G["Terraform fmt, validate & plan\nPost Plan as PR Comment"]
+  F -- Push to main --> H["Auth via GitHub OIDC + WIF"]
+  H --> I["Push SHA-tagged Image to Artifact Registry"]
+  I --> J["Terraform Apply (GCS Backend)"]
+  J --> K["Deploy Cloud Run Canary (--no-traffic)"]
+  K --> L["Smoke Test /health == UP"]
+  L -- Fail --> M["Keep 100% Traffic on Old Revision"]
+  L -- Pass --> N["Shift 100% Traffic to New Revision"]
+  N --> O["Deploy Frontend to Firebase Hosting"]
+

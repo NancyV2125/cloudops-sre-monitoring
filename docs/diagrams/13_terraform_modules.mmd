@@ -1,0 +1,12 @@
+flowchart TD
+  Root["infra/main.tf\n(Root Module + GCS Backend)"]
+  Root --> M1["modules/static_site\nFirebase Project + Hosting Site"]
+  Root --> M2["modules/database\nFirestore (default) + TTL + Isolation DB"]
+  Root --> M3["modules/feedback_api\nSA + Secret + Private Bucket + 2nd Gen Function"]
+  Root --> M4["modules/container_service\nArtifact Registry + SA + Cloud Run v2"]
+  Root --> M5["modules/observability\nLog Retention + Dashboard + 8 Alerts + Budget"]
+  M2 -.->|database name| M3
+  M2 -.->|database name| M4
+  M3 -.->|function name| M5
+  M4 -.->|service name & host| M5
+

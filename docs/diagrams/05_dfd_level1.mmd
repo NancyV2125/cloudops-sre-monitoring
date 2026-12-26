@@ -1,0 +1,12 @@
+flowchart TD
+  Visitor["Visitor"] --> P1["1.0 Static Portfolio CDN\n(Firebase / Azure SWA)"]
+  Visitor --> P2["2.0 Validate & Sanitise\n(Validator)"]
+  P2 --> P3["3.0 Hash IP & Rate Limit\n(Secret Manager + Firestore)"]
+  P3 --> P4["4.0 Persist Feedback\n(FeedbackRepository)"]
+  P4 --> D1[("D1: feedback\nCollection")]
+  P3 --> D2[("D2: rate_limits\nCollection")]
+  D1 --> P5["5.0 Aggregate Counts\n(Cloud Run /stats & /)"]
+  P5 --> Visitor
+  P2 & P3 & P4 & P5 --> P6["6.0 Emit Structured Logs\n& Metrics"]
+  P6 --> Admin["Alert Email / Dashboard"]
+

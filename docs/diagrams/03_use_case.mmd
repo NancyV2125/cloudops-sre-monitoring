@@ -1,0 +1,25 @@
+flowchart LR
+  Visitor(("Portfolio Visitor"))
+  Admin(("Student / Cloud Engineer"))
+  CI(("GitHub Actions OIDC"))
+
+  subgraph System["CloudOps Portfolio Lab"]
+    UC1(["View Portfolio (HTTPS)"])
+    UC2(["Submit Feedback Form"])
+    UC3(["View Ops Dashboard & /stats"])
+    UC4(["Run CI/CD & Canary Deploy"])
+    UC5(["Run Security Audit (audit.py)"])
+    UC6(["Receive Monitoring & Budget Alerts"])
+    UC7(["Provision / Destroy Infra (Terraform)"])
+  end
+
+  Visitor --> UC1
+  Visitor --> UC2
+  Visitor --> UC3
+  Admin --> UC3
+  Admin --> UC5
+  Admin --> UC6
+  Admin --> UC7
+  CI --> UC4
+  CI --> UC7
+

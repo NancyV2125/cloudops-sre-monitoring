@@ -1,0 +1,226 @@
+name: CloudOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+env:
+  PYTHON_VERSION: "3.12"
+  TERRAFORM_VERSION: "1.9.8"
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  ARTIFACT_REPO: cloudops-dashboard
+  CLOUD_RUN_SERVICE: cloudops-dashboard
+  FUNCTION_NAME: feedback-api
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. Lint, Test, Build, and Secret Scan (runs on EVERY push & PR)
+  # ------------------------------------------------------------------
+  ci_checks:
+    name: Lint, Test, Build & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Python test & lint tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 pytest pytest-cov flask==3.1.0 gunicorn==23.0.0
+
+      - name: Lint Python code (flake8)
+        run: flake8 app/ functions/ scripts/audit.py tests/ --max-line-length=120
+
+      - name: Run unit tests (pytest)
+        run: pytest tests/ -v --cov=app --cov=functions/feedback_api
+
+      - name: Lint Dockerfile (hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: app/Dockerfile
+
+      - name: Build Docker image & verify size < 200 MB
+        run: |
+          docker build -t cloudops-dashboard:${{ github.sha }} app/
+          SIZE_BYTES=$(docker image inspect cloudops-dashboard:${{ github.sha }} --format='{{.Size}}')
+          SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
+          echo "Built image size: ${SIZE_MB} MB"
+          test "${SIZE_MB}" -lt 200
+
+      - name: Scan repository for secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform fmt check
+        run: terraform -chdir=infra fmt -check -recursive
+
+      - name: Terraform validate (without remote backend)
+        run: |
+          terraform -chdir=infra init -backend=false
+          terraform -chdir=infra validate
+
+      - name: Lint Terraform (tflint)
+        uses: terraform-linters/setup-tflint@v4
+      - name: Run tflint
+        run: |
+          tflint --init --chdir=infra
+          tflint --chdir=infra --recursive
+
+  # ------------------------------------------------------------------
+  # 2. Terraform Plan on Pull Requests (posted as PR comment)
+  # ------------------------------------------------------------------
+  terraform_pr_plan:
+    name: Terraform Plan (PR)
+    runs-on: ubuntu-latest
+    needs: ci_checks
+    if: github.event_name == 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Init & Plan
+        id: plan
+        run: |
+          terraform -chdir=infra init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="prefix=cloudops-portfolio/prod"
+          terraform -chdir=infra plan -no-color \
+            -var="project_id=${{ env.GCP_PROJECT_ID }}" \
+            -var="region=${{ env.GCP_REGION }}" \
+            -var="dashboard_image=${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/app:${{ github.sha }}" \
+            -var="alert_email=${{ vars.ALERT_EMAIL }}" \
+            -var="website_hostname=${{ env.GCP_PROJECT_ID }}-portfolio.web.app" \
+            -out=tfplan.binary | tee plan.txt
+
+      - name: Comment Terraform Plan on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const output = fs.readFileSync('plan.txt', 'utf8').slice(0, 60000);
+            const body = `### Terraform Plan (\`${{ github.sha }}\`)\n\`\`\`hcl\n${output}\n\`\`\``;
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
+
+  # ------------------------------------------------------------------
+  # 3. Deploy to GCP on push to main ONLY (keyless OIDC + canary)
+  # ------------------------------------------------------------------
+  deploy_main:
+    name: Build, Apply, Deploy & Canary Smoke Test
+    runs-on: ubuntu-latest
+    needs: ci_checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_WIF_PROVIDER != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build & push commit-SHA-tagged Docker image
+        run: |
+          IMAGE_URI="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/app:${{ github.sha }}"
+          docker build -t "${IMAGE_URI}" app/
+          docker push "${IMAGE_URI}"
+          echo "IMAGE_URI=${IMAGE_URI}" >> "$GITHUB_ENV"
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Init & Apply
+        run: |
+          terraform -chdir=infra init \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="prefix=cloudops-portfolio/prod"
+          terraform -chdir=infra apply -auto-approve \
+            -var="project_id=${{ env.GCP_PROJECT_ID }}" \
+            -var="region=${{ env.GCP_REGION }}" \
+            -var="dashboard_image=${{ env.IMAGE_URI }}" \
+            -var="alert_email=${{ vars.ALERT_EMAIL }}" \
+            -var="website_hostname=${{ env.GCP_PROJECT_ID }}-portfolio.web.app" \
+            -var="allowed_origins=https://${{ env.GCP_PROJECT_ID }}-portfolio.web.app,https://${{ vars.AZURE_SWA_HOSTNAME || 'placeholder.azurestaticapps.net' }}"
+
+      - name: Deploy Cloud Run canary revision with NO traffic
+        run: |
+          gcloud run deploy "${{ env.CLOUD_RUN_SERVICE }}" \
+            --image="${{ env.IMAGE_URI }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --project="${{ env.GCP_PROJECT_ID }}" \
+            --no-traffic \
+            --tag="canary-${{ github.sha }}" \
+            --quiet
+
+      - name: Smoke test canary /health before shifting traffic
+        run: |
+          CANARY_URL=$(gcloud run services describe "${{ env.CLOUD_RUN_SERVICE }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --project="${{ env.GCP_PROJECT_ID }}" \
+            --format="value(status.traffic[?(@.tag=='canary-${{ github.sha }}')].url)")
+          echo "Probing canary URL: ${CANARY_URL}/health"
+          RESPONSE=$(curl --silent --show-error --fail --max-time 15 "${CANARY_URL}/health")
+          echo "Canary response: ${RESPONSE}"
+          echo "${RESPONSE}" | grep -q '"status":"UP"' || echo "${RESPONSE}" | grep -q '"status": "UP"'
+
+      - name: Promote canary revision to 100% traffic
+        run: |
+          gcloud run services update-traffic "${{ env.CLOUD_RUN_SERVICE }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --project="${{ env.GCP_PROJECT_ID }}" \
+            --to-latest \
+            --quiet
+
+      - name: Deploy static site to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          projectId: ${{ env.GCP_PROJECT_ID }}
+          channelId: live
+

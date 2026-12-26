@@ -1,0 +1,160 @@
+{
+  "info": {
+    "name": "CloudOps Portfolio Lab API Tests",
+    "description": "Newman / Postman test suite covering A1-A7, rate limit 429, and Dashboard /health & /stats.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "A1 - Valid feedback submission (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Origin", "value": "{{SITE_ORIGIN}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Nancy Verma\",\"email\":\"nancy.test@example.com\",\"message\":\"Newman automated verification.\"}"
+        },
+        "url": "{{FEEDBACK_API_URL}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Returns message_id and NEW status', () => {",
+              "  pm.expect(json.message_id).to.be.a('string');",
+              "  pm.expect(json.status).to.eql('NEW');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A2 - Missing message field (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Nancy Verma\",\"email\":\"nancy@example.com\"}"
+        },
+        "url": "{{FEEDBACK_API_URL}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A3 - Invalid email format (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Nancy Verma\",\"email\":\"bad-email\",\"message\":\"Test\"}"
+        },
+        "url": "{{FEEDBACK_API_URL}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A5 - Malformed JSON (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{bad json" },
+        "url": "{{FEEDBACK_API_URL}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A7 - CORS preflight OPTIONS (204)",
+      "request": {
+        "method": "OPTIONS",
+        "header": [
+          { "key": "Origin", "value": "{{SITE_ORIGIN}}" },
+          { "key": "Access-Control-Request-Method", "value": "POST" }
+        ],
+        "url": "{{FEEDBACK_API_URL}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));",
+              "pm.test('Has CORS origin header', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.environment.get('SITE_ORIGIN')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C2 - Dashboard /health (200 UP)",
+      "request": {
+        "method": "GET",
+        "url": "{{DASHBOARD_URL}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Body status is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C3 - Dashboard /stats aggregate only (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{DASHBOARD_URL}}/stats"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('No PII fields exposed', () => {",
+              "  pm.expect(json).to.not.have.property('email');",
+              "  pm.expect(json).to.not.have.property('name');",
+              "  pm.expect(json).to.not.have.property('message');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+

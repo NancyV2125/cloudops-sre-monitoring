@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> NEW : POST /feedback (201 Created)
+  NEW --> READ : Reviewed by operator
+  READ --> ARCHIVED : Closed / archived
+  NEW --> ARCHIVED : Spam / dismissed
+  NEW --> EXPIRED : TTL reaches +180 days
+  READ --> EXPIRED : TTL reaches +180 days
+  ARCHIVED --> EXPIRED : TTL reaches +180 days
+  EXPIRED --> [*] : Auto-deleted (Firestore TTL)
+

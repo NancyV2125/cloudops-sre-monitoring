@@ -1,0 +1,7 @@
+flowchart LR
+  Visitor["Portfolio Visitor"] -- "HTTPS request / Feedback JSON" --> System(("0.0 CloudOps Portfolio Lab"))
+  System -- "HTML/CSS/JS, 201/400/429/500, Dashboard" --> Visitor
+  System -- "Structured logs, metrics, alert trigger" --> Mon["Cloud Logging & Monitoring"]
+  Mon -- "Alert email" --> Admin["Student / Operator"]
+  Admin -- "Terraform & Audit CLI" --> System
+

@@ -1,0 +1,22 @@
+flowchart LR
+  User["Visitor Browser (HTTPS)"] --> FB["Firebase Hosting CDN (M1)"]
+  User --> AZ["Azure Static Web Apps Replica (M8)"]
+  User --> API["Cloud Run functions 2nd gen\nPOST /feedback (M2)"]
+  User --> CR["Cloud Run Ops Dashboard\nFlask :8080 (M3)"]
+
+  API --> SM["Secret Manager\nIP Hash Salt"]
+  API --> FS[("Firestore Native Mode\nfeedback + rate_limits\nTTL 180d")]
+  CR --> FS
+  AR["Artifact Registry\nCleanup Policy"] --> CR
+
+  API --> OBS["Cloud Logging & Monitoring\nAlerts, Uptime, Budget (M6)"]
+  CR --> OBS
+  FB --> OBS
+
+  GH["GitHub Actions\nOIDC + WIF (M4)"] --> AR
+  GH --> CR
+  GH --> API
+  GH --> FB
+  GH --> AZ
+  GH --> TF["Terraform GCS Backend\nVersioned + Locked (M5)"]
+

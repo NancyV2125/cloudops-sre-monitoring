@@ -1,0 +1,28 @@
+classDiagram
+  class FeedbackHandler {
+    -repository: FeedbackRepository
+    -allowed_origins: list~str~
+    -ip_salt: str
+    +handle(request) tuple
+    -_cors_headers(origin) dict
+    -_extract_client_ip(request) str
+  }
+
+  class Validator {
+    +sanitize_text(value, preserve_newlines) str
+    +validate_payload(payload) tuple
+  }
+
+  class FeedbackRepository {
+    -db: FirestoreClient
+    -collection_name: str
+    -rate_limit_collection: str
+    -rate_limit_max: int
+    -rate_limit_window_seconds: int
+    +check_and_increment_rate_limit(source_ip_hash, now_ts) tuple
+    +save_feedback(name, email, message, source_ip_hash, now_utc) dict
+  }
+
+  FeedbackHandler --> Validator : validates with
+  FeedbackHandler --> FeedbackRepository : persists via
+

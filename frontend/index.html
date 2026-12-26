@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CloudOps Portfolio Lab by Nancy Verma (2302616, CSE, GNDEC Ludhiana) — Serverless Web App, CI/CD, Monitoring, and Security on GCP & Azure." />
+  <title>Nancy Verma — CloudOps Portfolio Lab</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a class="brand" href="#hero" aria-label="CloudOps Portfolio Lab Home">
+        <span class="brand-mark" aria-hidden="true">CO</span>
+        <span class="brand-text">Nancy Verma</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+      <nav id="primary-nav" class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#architecture">Stack</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a class="nav-cta" href="https://example-dashboard.run.app" target="_blank" rel="noopener noreferrer" data-dashboard-link>Live Dashboard</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="hero" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">B.Tech TR-104 Final Project &middot; GNDEC Ludhiana</p>
+          <h1>CloudOps Portfolio Lab</h1>
+          <p class="lead">
+            A production-style serverless web application demonstrating Infrastructure as Code,
+            keyless CI/CD pipelines, real-time observability, least-privilege security, and
+            multi-cloud static hosting across <strong>Google Cloud</strong> and <strong>Microsoft Azure</strong>.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#projects">Explore Modules</a>
+            <a class="btn btn-secondary" href="#contact">Send Feedback</a>
+          </div>
+          <dl class="hero-meta">
+            <div>
+              <dt>Student</dt>
+              <dd>Nancy Verma (2302616)</dd>
+            </div>
+            <div>
+              <dt>Department</dt>
+              <dd>CSE, GNDEC Ludhiana</dd>
+            </div>
+            <div>
+              <dt>Deploy Version</dt>
+              <dd><span id="site-version">v1.0.0</span></dd>
+            </div>
+          </dl>
+        </div>
+        <aside class="hero-panel" aria-label="System highlights">
+          <h2>Key Engineering Signals</h2>
+          <ul class="signal-list">
+            <li><span class="dot dot-ok" aria-hidden="true"></span><span><strong>Zero AWS</strong> — 100% GCP, Firebase &amp; Azure</span></li>
+            <li><span class="dot dot-ok" aria-hidden="true"></span><span><strong>Keyless CI/CD</strong> — GitHub OIDC + WIF</span></li>
+            <li><span class="dot dot-ok" aria-hidden="true"></span><span><strong>Non-Root Container</strong> — Flask + Gunicorn (&lt; 200 MB)</span></li>
+            <li><span class="dot dot-ok" aria-hidden="true"></span><span><strong>Least Privilege</strong> — Dedicated SA per component</span></li>
+            <li><span class="dot dot-ok" aria-hidden="true"></span><span><strong>Free-Tier First</strong> — Budget alert at ~USD 1</span></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section id="projects" class="section section-alt" aria-labelledby="projects-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="projects-heading">Project Modules (M1–M8)</h2>
+          <p>Eight modular components engineered using an iterative-incremental SDLC and verified with automated tests.</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="card">
+            <span class="tag">M1 &middot; Frontend</span>
+            <h3>Static Portfolio &amp; CDN</h3>
+            <p>Accessible HTML5/CSS3/JS portfolio hosted on Firebase Hosting with HTTPS, CDN caching, strict security headers, and zero public buckets.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M2 &middot; Serverless API</span>
+            <h3>Feedback Cloud Run Function</h3>
+            <p>2nd gen Python 3.12 HTTPS function implementing validation, sanitisation, salted SHA-256 IP hashing, Firestore persistence, TTL, and 429 rate limiting.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M3 &middot; Containers</span>
+            <h3>Ops Dashboard on Cloud Run</h3>
+            <p>Slim non-root Flask container listening on port 8080 with <code>/health</code>, aggregate-only <code>/stats</code> (no PII), and revision rollback support.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M4 &middot; CI/CD</span>
+            <h3>GitHub Actions Pipeline</h3>
+            <p>Automated lint, unit test, secret scan, PR Terraform plan comments, commit-SHA image push, and zero-traffic canary smoke tests before shifting traffic.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M5 &middot; IaC</span>
+            <h3>Modular Terraform</h3>
+            <p>Reusable modules for static site, database, feedback API, container service, and observability backed by a versioned GCS remote state bucket.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M6 &middot; Observability</span>
+            <h3>Logs, Metrics &amp; Alerts</h3>
+            <p>Structured JSON logging, Golden Signals dashboard, uptime checks, alert policies for errors/latency/CPU/DB quotas, and email notifications.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M7 &middot; Security</span>
+            <h3>IAM Audit &amp; Guardrails</h3>
+            <p>Separate least-privilege service accounts, Secret Manager salt storage, and <code>audit.py</code> detecting public buckets, broad IAM, and open firewalls.</p>
+          </article>
+
+          <article class="card">
+            <span class="tag">M8 &middot; Multi-Cloud</span>
+            <h3>Azure Static Web Apps Replica</h3>
+            <p>Parallel deployment of this portfolio to Azure Static Web Apps from the same repository with a comparative analysis of Firebase vs Azure SWA.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section" aria-labelledby="stack-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="stack-heading">Cloud Technology Stack</h2>
+          <p>Modern Google Cloud + Azure serverless architecture designed for low cost, high availability, and zero hardcoded credentials.</p>
+        </div>
+        <div class="table-wrap" role="region" aria-label="Technology stack table" tabindex="0">
+          <table class="stack-table">
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">Service</th>
+                <th scope="col">Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>CDN &amp; Hosting</td>
+                <td>Firebase Hosting</td>
+                <td>Global HTTPS static site delivery with cache &amp; security headers</td>
+              </tr>
+              <tr>
+                <td>Multi-Cloud Replica</td>
+                <td>Azure Static Web Apps</td>
+                <td>Independent cloud copy deployed from the same GitHub repo</td>
+              </tr>
+              <tr>
+                <td>Serverless API</td>
+                <td>Cloud Run functions (2nd gen)</td>
+                <td>Python 3.12 HTTPS endpoint for <code>POST /feedback</code> &amp; CORS preflight</td>
+              </tr>
+              <tr>
+                <td>Database &amp; Rate Limit</td>
+                <td>Firestore (Native mode)</td>
+                <td>Document storage with 180-day TTL policy and per-IP-hash counters</td>
+              </tr>
+              <tr>
+                <td>Container Platform</td>
+                <td>Cloud Run + Artifact Registry</td>
+                <td>Non-root Flask dashboard with min instances 0 and cleanup policy</td>
+              </tr>
+              <tr>
+                <td>IaC &amp; CI/CD</td>
+                <td>Terraform 1.6+ &amp; GitHub Actions</td>
+                <td>GCS locked state + keyless OIDC via Workload Identity Federation</td>
+              </tr>
+              <tr>
+                <td>Observability &amp; Cost</td>
+                <td>Cloud Logging &amp; Monitoring</td>
+                <td>Golden Signals dashboard, uptime checks, alerts, ~USD 1 budget</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section section-alt" aria-labelledby="contact-heading">
+      <div class="container contact-wrap">
+        <div class="contact-info">
+          <h2 id="contact-heading">Send Feedback</h2>
+          <p>
+            Submit feedback directly to the serverless Cloud Run function. Inputs are validated both
+            in the browser and on the server, sanitised, and stored securely in Firestore with an
+            anonymised IP hash.
+          </p>
+          <ul class="validation-rules">
+            <li><strong>Name:</strong> 2 to 80 characters</li>
+            <li><strong>Email:</strong> Valid email format</li>
+            <li><strong>Message:</strong> 1 to 1000 characters</li>
+            <li><strong>Privacy:</strong> Raw IP addresses are never stored</li>
+          </ul>
+        </div>
+
+        <form id="feedback-form" class="feedback-form" novalidate aria-describedby="form-status">
+          <div class="field">
+            <label for="name">Full Name <span aria-hidden="true">*</span></label>
+            <input id="name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" placeholder="e.g. Aarav Sharma" aria-describedby="name-error" />
+            <p id="name-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="email">Email Address <span aria-hidden="true">*</span></label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="e.g. aarav@example.com" aria-describedby="email-error" />
+            <p id="email-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="message">Message <span aria-hidden="true">*</span></label>
+              <span id="char-count" class="char-count" aria-live="polite">0 / 1000</span>
+            </div>
+            <textarea id="message" name="message" rows="5" required maxlength="1000" placeholder="Share your thoughts on this CloudOps architecture..." aria-describedby="message-error"></textarea>
+            <p id="message-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="form-actions">
+            <button id="submit-btn" type="submit" class="btn btn-primary">Submit Feedback</button>
+          </div>
+
+          <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Nancy Verma (2302616) &middot; CSE, GNDEC Ludhiana &middot; TR-104 CloudOps Portfolio Lab</p>
+      <p class="footer-note">Powered by Google Cloud, Firebase Hosting &amp; Azure Static Web Apps.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+

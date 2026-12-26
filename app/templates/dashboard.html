@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudOps SRE — Monitoring &amp; Log Analysis Platform</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.7rem; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.9rem;
+    }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
+    .subtitle { margin: 0; font-size: 0.78rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+    }
+    .badge-ok { background: var(--ok-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .badge-err { background: var(--err-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-warn { background: var(--warn-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-info { background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    button, .btn-link {
+      font: inherit; font-size: 0.82rem; font-weight: 600;
+      border-radius: 7px; padding: 0.42rem 0.8rem; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    button:hover, .btn-link:hover { border-color: var(--accent); color: #fff; }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    button.warn-btn { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fcd34d; }
+
+    .tabs {
+      max-width: 1280px; margin: 1rem auto 0; padding: 0 1.25rem;
+      display: flex; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      border-radius: 0; padding: 0.65rem 0.95rem; color: var(--muted); font-size: 0.88rem;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    main { max-width: 1280px; margin: 1.25rem auto 2.5rem; padding: 0 1.25rem; display: grid; gap: 1.25rem; }
+    .tab-panel { display: none; gap: 1.25rem; }
+    .tab-panel.active { display: grid; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem; }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.1rem 1.2rem;
+    }
+    .kpi-label { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-value { margin: 0.3rem 0 0; font-size: 1.65rem; font-weight: 800; color: var(--text); }
+    .kpi-sub { margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--muted); }
+    .panel-title { margin: 0 0 0.85rem; font-size: 0.98rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    th, td { text-align: left; padding: 0.62rem 0.55rem; border-bottom: 1px solid #1e293b; font-size: 0.84rem; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    code { background: var(--surface-2); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.8rem; color: #bae6fd; }
+
+    .alert-banner {
+      padding: 0.8rem 1rem; border-radius: var(--radius);
+      border: 1px solid rgba(239,68,68,0.5); background: var(--err-bg); color: #fecaca;
+      font-size: 0.86rem; display: none;
+    }
+    .alert-banner.visible { display: block; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-bottom: 0.9rem; }
+    input[type="search"], select {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 7px; padding: 0.42rem 0.7rem; font: inherit; font-size: 0.84rem;
+    }
+    input[type="search"] { min-width: 240px; flex: 1; }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 48px; gap: 0.6rem; align-items: center; font-size: 0.82rem; margin-bottom: 0.45rem; }
+    .bar-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.79rem; }
+    footer {
+      max-width: 1280px; margin: 0 auto 2rem; padding: 0 1.25rem;
+      font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
+    }
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid, .kpi-grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">SRE</div>
+        <div>
+          <h1>CloudOps Monitoring &amp; Log Analysis</h1>
+          <p class="subtitle">Golden Signals &middot; Real-Time Log Explorer &middot; Alert Evaluator &middot; Prometheus <code>/metrics</code></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="alert-pill" class="badge {{ 'badge-err' if analytics.firing_alerts > 0 else 'badge-ok' }}">
+          {{ analytics.firing_alerts }} Firing Alert(s)
+        </span>
+        <span class="badge badge-ok">&#9679; Health: UP</span>
+        <button id="refresh-btn" type="button" class="primary">Refresh Now</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Dashboard sections">
+    <button class="tab-btn active" type="button" data-tab="overview">Golden Signals</button>
+    <button class="tab-btn" type="button" data-tab="logs">Log Explorer &amp; Analysis</button>
+    <button class="tab-btn" type="button" data-tab="feedback">Feedback Analytics</button>
+    <button class="tab-btn" type="button" data-tab="system">System &amp; Prometheus</button>
+  </nav>
+
+  <main>
+    <div id="anomaly-banner" class="alert-banner {{ 'visible' if analytics.anomalies else '' }}" role="alert">
+      <strong>Anomaly Detected:</strong>
+      <span id="anomaly-text">
+        {% if analytics.anomalies %}
+          {{ analytics.anomalies[0].title }} — {{ analytics.anomalies[0].detail }}
+        {% endif %}
+      </span>
+    </div>
+
+    <!-- TAB 1: GOLDEN SIGNALS -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="card">
+          <p class="kpi-label">Traffic (5m)</p>
+          <p id="gs-traffic" class="kpi-value">{{ analytics.golden_signals.traffic_rpm }}/m</p>
+          <p class="kpi-sub"><span id="gs-total-req">{{ analytics.golden_signals.requests_total }}</span> total requests</p>
+        </div>
+        <div class="card">
+          <p class="kpi-label">Error Rate (5m)</p>
+          <p id="gs-err-rate" class="kpi-value">{{ analytics.golden_signals.error_rate_percent }}%</p>
+          <p class="kpi-sub"><span id="gs-5xx">{{ analytics.golden_signals.errors_5xx }}</span> 5xx &middot; <span id="gs-4xx">{{ analytics.golden_signals.errors_4xx }}</span> 4xx</p>
+        </div>
+        <div class="card">
+          <p class="kpi-label">Latency p95</p>
+          <p id="gs-p95" class="kpi-value">{{ analytics.golden_signals.latency_p95_ms }} ms</p>
+          <p class="kpi-sub">p50: <span id="gs-p50">{{ analytics.golden_signals.latency_p50_ms }}</span> ms</p>
+        </div>
+        <div class="card">
+          <p class="kpi-label">CPU Saturation</p>
+          <p id="gs-cpu" class="kpi-value">{{ analytics.golden_signals.cpu_percent }}%</p>
+          <p class="kpi-sub">Host RAM: <span id="gs-mem">{{ analytics.golden_signals.memory_percent }}</span>%</p>
+        </div>
+        <div class="card">
+          <p class="kpi-label">Total Feedback</p>
+          <p id="kpi-total" class="kpi-value">{{ stats.total_feedback }}</p>
+          <p class="kpi-sub">Source: <span id="kpi-source">{{ stats.data_source }}</span></p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="panel-title">
+            <span>Recent Request Latency (ms)</span>
+            <span class="subtitle">Last 24 requests</span>
+          </div>
+          <svg id="latency-svg" viewBox="0 0 560 190" width="100%" height="190" role="img" aria-label="Request latency chart"></svg>
+        </div>
+
+        <div class="card">
+          <div class="panel-title">
+            <span>Alert Rules (Live Evaluator)</span>
+            <span class="subtitle">Mirrors M6 Terraform Alerts</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Rule</th><th>Threshold</th><th>Current</th><th>State</th></tr>
+              </thead>
+              <tbody id="alerts-tbody">
+                {% for a in analytics.alerts %}
+                <tr>
+                  <td><strong>{{ a.name }}</strong></td>
+                  <td class="mono">{{ a.threshold }}</td>
+                  <td class="mono">{{ a.current }}</td>
+                  <td><span class="badge {{ 'badge-err' if a.state == 'FIRING' else 'badge-ok' }}">{{ a.state }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="panel-title"><span>Service Health &amp; Deployments</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Component</th><th>Platform</th><th>Status</th><th>Version</th></tr>
+              </thead>
+              <tbody>
+                {% for row in deployments %}
+                <tr>
+                  <td><strong>{{ row.component }}</strong></td>
+                  <td>{{ row.platform }}</td>
+                  <td><span class="badge {{ 'badge-ok' if row.status == 'UP' else 'badge-info' }}">{{ row.status }}</span></td>
+                  <td class="mono">{{ row.version }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-title"><span>Top Endpoints (5m)</span></div>
+          <div id="endpoints-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LOG EXPLORER & ANALYSIS -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="card"><p class="kpi-label">INFO Logs</p><p id="sev-info" class="kpi-value">{{ analytics.severity_counts.INFO }}</p></div>
+        <div class="card"><p class="kpi-label">WARNING Logs</p><p id="sev-warning" class="kpi-value" style="color:#fbbf24">{{ analytics.severity_counts.WARNING }}</p></div>
+        <div class="card"><p class="kpi-label">ERROR Logs</p><p id="sev-error" class="kpi-value" style="color:#f87171">{{ analytics.severity_counts.ERROR }}</p></div>
+        <div class="card"><p class="kpi-label">CRITICAL Logs</p><p id="sev-critical" class="kpi-value" style="color:#f87171">{{ analytics.severity_counts.CRITICAL }}</p></div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title">
+          <span>Structured Log Explorer</span>
+          <div class="header-actions">
+            <a class="btn-link" href="/api/logs/export?format=json">Export JSON</a>
+            <a class="btn-link" href="/api/logs/export?format=csv">Export CSV</a>
+          </div>
+        </div>
+
+        <div class="filters">
+          <input id="log-search" type="search" placeholder="Search logs by message, path, or metadata..." />
+          <select id="log-severity">
+            <option value="">All Severities</option>
+            <option value="INFO">INFO</option>
+            <option value="WARNING">WARNING</option>
+            <option value="ERROR">ERROR</option>
+            <option value="CRITICAL">CRITICAL</option>
+          </select>
+          <select id="log-component">
+            <option value="">All Components</option>
+            <option value="feedback-api">feedback-api</option>
+            <option value="http-gateway">http-gateway</option>
+            <option value="rate-limiter">rate-limiter</option>
+            <option value="simulator">simulator</option>
+            <option value="system">system</option>
+          </select>
+          <button id="log-filter-btn" type="button" class="primary">Apply Filter</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Timestamp (UTC)</th><th>Level</th><th>Component</th><th>Status</th><th>Latency</th><th>Message</th></tr>
+            </thead>
+            <tbody id="logs-tbody">
+              <tr><td colspan="6" style="color:var(--muted)">Loading logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FEEDBACK ANALYTICS -->
+    <section id="tab-feedback" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="card"><p class="kpi-label">Total Feedback</p><p id="fb-total" class="kpi-value">{{ stats.total_feedback }}</p><p class="kpi-sub">Zero PII exposed</p></div>
+        <div class="card"><p class="kpi-label">Status: NEW</p><p id="fb-new" class="kpi-value">{{ stats.by_status.NEW }}</p></div>
+        <div class="card"><p class="kpi-label">READ / ARCHIVED</p><p id="fb-done" class="kpi-value">{{ stats.by_status.READ + stats.by_status.ARCHIVED }}</p></div>
+        <div class="card"><p class="kpi-label">Container Uptime</p><p id="fb-uptime" class="kpi-value">{{ stats.uptime_seconds }}s</p></div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title"><span>7-Day Feedback Trend (Aggregate Counts Only)</span></div>
+        <svg viewBox="0 0 560 210" width="100%" height="210" role="img" aria-label="7-day feedback bar chart">
+          <line x1="40" y1="168" x2="540" y2="168" stroke="#334155" stroke-width="1" />
+          <line x1="40" y1="20" x2="40" y2="168" stroke="#334155" stroke-width="1" />
+          <text x="10" y="26" font-size="11" fill="#94a3b8">{{ max_count }}</text>
+          <text x="18" y="172" font-size="11" fill="#94a3b8">0</text>
+          {% set bw = 48 %}
+          {% set gap = 22 %}
+          {% for p in trend %}
+            {% set x = 58 + loop.index0 * (bw + gap) %}
+            {% set bh = ((p.count / max_count) * 135) | round(1) %}
+            {% set y = 168 - bh %}
+            <rect x="{{ x }}" y="{{ y }}" width="{{ bw }}" height="{{ bh if bh > 0 else 3 }}" rx="5" fill="#38bdf8" opacity="{{ 1 if p.count > 0 else 0.25 }}" />
+            <text x="{{ x + bw / 2 }}" y="{{ y - 6 }}" text-anchor="middle" font-size="11" fill="#f8fafc">{{ p.count }}</text>
+            <text x="{{ x + bw / 2 }}" y="186" text-anchor="middle" font-size="10" fill="#94a3b8">{{ p.date[5:] }}</text>
+          {% endfor %}
+        </svg>
+      </div>
+    </section>
+
+    <!-- TAB 4: SYSTEM & PROMETHEUS -->
+    <section id="tab-system" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="card"><p class="kpi-label">Host CPU</p><p id="sys-cpu" class="kpi-value">{{ analytics.system.cpu_percent }}%</p></div>
+        <div class="card"><p class="kpi-label">Host RAM</p><p id="sys-mem" class="kpi-value">{{ analytics.system.memory_percent }}%</p><p class="kpi-sub">{{ analytics.system.memory_used_mb }} / {{ analytics.system.memory_total_mb }} MB</p></div>
+        <div class="card"><p class="kpi-label">Disk Usage</p><p id="sys-disk" class="kpi-value">{{ analytics.system.disk_percent }}%</p></div>
+        <div class="card"><p class="kpi-label">Process RSS</p><p id="sys-rss" class="kpi-value">{{ analytics.system.process_rss_mb }} MB</p><p class="kpi-sub">PID {{ analytics.system.pid }}</p></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="panel-title"><span>Live Incident &amp; Alert Simulator</span></div>
+          <p class="subtitle" style="margin-bottom:0.9rem">
+            Inject real structured events into the telemetry pipeline to test anomaly detection, live log filtering, and alert rules firing in real time:
+          </p>
+          <div class="header-actions">
+            <button type="button" onclick="simulateEvent('info')">+ Info Event</button>
+            <button type="button" class="warn-btn" onclick="simulateEvent('warning')">+ Warning Event</button>
+            <button type="button" class="warn-btn" onclick="simulateEvent('latency')">+ Slow Latency Spike (1280 ms)</button>
+            <button type="button" class="danger" onclick="simulateEvent('error')">+ Simulate HTTP 500 Error</button>
+          </div>
+          <p id="sim-status" class="subtitle" style="margin-top:0.8rem"></p>
+        </div>
+
+        <div class="card">
+          <div class="panel-title"><span>Open-Source Integrations &amp; Host</span></div>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><th>Prometheus Scrape</th><td><a class="btn-link" href="/metrics" target="_blank">GET /metrics</a></td></tr>
+                <tr><th>Logs JSON API</th><td><a class="btn-link" href="/api/logs" target="_blank">GET /api/logs</a></td></tr>
+                <tr><th>Analytics JSON API</th><td><a class="btn-link" href="/api/logs/analytics" target="_blank">GET /api/logs/analytics</a></td></tr>
+                <tr><th>Host / OS</th><td class="mono">{{ analytics.system.hostname }} ({{ analytics.system.os }})</td></tr>
+                <tr><th>Python Runtime</th><td class="mono">{{ analytics.system.python_version }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>CloudOps SRE Monitoring Platform &middot; Nancy Verma (2302616, CSE, GNDEC Ludhiana)</span>
+    <span id="last-updated">Updated: {{ stats.generated_at }}</span>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+          if (btn.dataset.tab === "logs") loadLogs();
+        });
+      });
+
+      function badgeClass(sev) {
+        if (sev === "ERROR" || sev === "CRITICAL") return "badge-err";
+        if (sev === "WARNING") return "badge-warn";
+        return "badge-info";
+      }
+
+      function renderLatencyChart(series) {
+        const svg = document.getElementById("latency-svg");
+        if (!svg) return;
+        const w = 560, h = 190, padL = 42, padB = 28, padT = 18, padR = 16;
+        const maxVal = Math.max(20, ...series.map((p) => p.latency_ms));
+        let html = `<line x1="${padL}" y1="${h-padB}" x2="${w-padR}" y2="${h-padB}" stroke="#334155"/>` +
+                   `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h-padB}" stroke="#334155"/>` +
+                   `<text x="6" y="${padT+8}" font-size="10" fill="#94a3b8">${Math.round(maxVal)}</text>` +
+                   `<text x="16" y="${h-padB+4}" font-size="10" fill="#94a3b8">0</text>`;
+        if (series.length > 0) {
+          const stepX = (w - padL - padR) / Math.max(1, series.length - 1);
+          const pts = series.map((p, i) => {
+            const x = padL + i * stepX;
+            const y = (h - padB) - ((p.latency_ms / maxVal) * (h - padB - padT));
+            return { x, y, p };
+          });
+          const poly = pts.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+          html += `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${poly}" />`;
+          pts.forEach((pt) => {
+            const color = pt.p.status >= 500 ? "#ef4444" : (pt.p.status >= 400 ? "#f59e0b" : "#10b981");
+            html += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5" fill="${color}"><title>${pt.p.ts} ${pt.p.path} (${pt.p.status}): ${pt.p.latency_ms} ms</title></circle>`;
+          });
+        } else {
+          html += `<text x="${w/2}" y="${h/2}" text-anchor="middle" font-size="12" fill="#94a3b8">No requests recorded in last 5 minutes yet.</text>`;
+        }
+        svg.innerHTML = html;
+      }
+
+      function renderEndpoints(list) {
+        const box = document.getElementById("endpoints-bars");
+        if (!box) return;
+        if (!list.length) {
+          box.innerHTML = '<p class="subtitle">No endpoint traffic yet.</p>';
+          return;
+        }
+        const maxC = Math.max(1, ...list.map((e) => e.count));
+        box.innerHTML = list.map((e) => {
+          const pct = Math.round((e.count / maxC) * 100);
+          return `<div class="bar-row"><span class="mono">${e.path}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span style="text-align:right">${e.count}</span></div>`;
+        }).join("");
+      }
+
+      async function loadLogs() {
+        const sev = document.getElementById("log-severity").value;
+        const comp = document.getElementById("log-component").value;
+        const q = document.getElementById("log-search").value;
+        const params = new URLSearchParams({ severity: sev, component: comp, q: q, limit: "100" });
+        const resp = await fetch("/api/logs?" + params.toString(), { cache: "no-store" });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const tbody = document.getElementById("logs-tbody");
+        if (!data.logs.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No logs match the current filter.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.logs.map((l) =>
+          `<tr>
+            <td class="mono">${l.timestamp.replace("T", " ").slice(0, 19)}</td>
+            <td><span class="badge ${badgeClass(l.severity)}">${l.severity}</span></td>
+            <td class="mono">${l.component}</td>
+            <td class="mono">${l.status_code ?? "-"}</td>
+            <td class="mono">${l.latency_ms != null ? l.latency_ms + " ms" : "-"}</td>
+            <td>${l.message}</td>
+          </tr>`
+        ).join("");
+      }
+
+      async function refreshAll() {
+        try {
+          const [statsResp, anResp] = await Promise.all([
+            fetch("/stats", { cache: "no-store" }),
+            fetch("/api/logs/analytics?window=5", { cache: "no-store" })
+          ]);
+          if (statsResp.ok) {
+            const s = await statsResp.json();
+            document.getElementById("kpi-total").textContent = s.total_feedback;
+            document.getElementById("kpi-source").textContent = s.data_source;
+            document.getElementById("fb-total").textContent = s.total_feedback;
+            document.getElementById("fb-new").textContent = s.by_status.NEW;
+            document.getElementById("fb-done").textContent = s.by_status.READ + s.by_status.ARCHIVED;
+            document.getElementById("fb-uptime").textContent = s.uptime_seconds + "s";
+            document.getElementById("last-updated").textContent = "Updated: " + s.generated_at;
+          }
+          if (anResp.ok) {
+            const a = await anResp.json();
+            const g = a.golden_signals;
+            document.getElementById("gs-traffic").textContent = g.traffic_rpm + "/m";
+            document.getElementById("gs-total-req").textContent = g.requests_total;
+            document.getElementById("gs-err-rate").textContent = g.error_rate_percent + "%";
+            document.getElementById("gs-5xx").textContent = g.errors_5xx;
+            document.getElementById("gs-4xx").textContent = g.errors_4xx;
+            document.getElementById("gs-p95").textContent = g.latency_p95_ms + " ms";
+            document.getElementById("gs-p50").textContent = g.latency_p50_ms;
+            document.getElementById("gs-cpu").textContent = g.cpu_percent + "%";
+            document.getElementById("gs-mem").textContent = g.memory_percent;
+            document.getElementById("sev-info").textContent = a.severity_counts.INFO;
+            document.getElementById("sev-warning").textContent = a.severity_counts.WARNING;
+            document.getElementById("sev-error").textContent = a.severity_counts.ERROR;
+            document.getElementById("sev-critical").textContent = a.severity_counts.CRITICAL;
+            document.getElementById("sys-cpu").textContent = a.system.cpu_percent + "%";
+            document.getElementById("sys-mem").textContent = a.system.memory_percent + "%";
+            document.getElementById("sys-disk").textContent = a.system.disk_percent + "%";
+            document.getElementById("sys-rss").textContent = a.system.process_rss_mb + " MB";
+
+            const pill = document.getElementById("alert-pill");
+            pill.textContent = a.firing_alerts + " Firing Alert(s)";
+            pill.className = "badge " + (a.firing_alerts > 0 ? "badge-err" : "badge-ok");
+
+            const banner = document.getElementById("anomaly-banner");
+            if (a.anomalies.length > 0) {
+              document.getElementById("anomaly-text").textContent = a.anomalies[0].title + " — " + a.anomalies[0].detail;
+              banner.classList.add("visible");
+            } else {
+              banner.classList.remove("visible");
+            }
+
+            document.getElementById("alerts-tbody").innerHTML = a.alerts.map((al) =>
+              `<tr>
+                <td><strong>${al.name}</strong></td>
+                <td class="mono">${al.threshold}</td>
+                <td class="mono">${al.current}</td>
+                <td><span class="badge ${al.state === "FIRING" ? "badge-err" : "badge-ok"}">${al.state}</span></td>
+              </tr>`
+            ).join("");
+
+            renderLatencyChart(a.latency_series);
+            renderEndpoints(a.top_endpoints);
+          }
+        } catch (_) {}
+      }
+
+      window.simulateEvent = async function (type) {
+        const resp = await fetch("/api/test-event", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type })
+        });
+        if (resp.ok) {
+          document.getElementById("sim-status").textContent =
+            "Injected simulated '" + type + "' event — check Golden Signals & Log Explorer!";
+          await refreshAll();
+          await loadLogs();
+        }
+      };
+
+      document.getElementById("refresh-btn").addEventListener("click", () => {
+        refreshAll();
+        loadLogs();
+      });
+      document.getElementById("log-filter-btn").addEventListener("click", loadLogs);
+      document.getElementById("log-search").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") loadLogs();
+      });
+
+      refreshAll();
+      loadLogs();
+      setInterval(refreshAll, 5000);
+    })();
+  </script>
+</body>
+</html>

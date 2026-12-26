@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (git-ignored) and fill in your values.
+project_id               = "your-gcp-project-id"
+region                   = "asia-south1"
+firestore_location       = "asia-south1"
+environment              = "prod"
+allowed_origins          = "https://your-gcp-project-id-portfolio.web.app,https://your-azure-app.azurestaticapps.net"
+dashboard_image          = "asia-south1-docker.pkg.dev/your-gcp-project-id/cloudops-dashboard/app:latest"
+alert_email              = "your-email@example.com"
+website_hostname         = "your-gcp-project-id-portfolio.web.app"
+enable_ttl_policy        = false
+create_isolation_test_db = true
+billing_account_id       = ""
+

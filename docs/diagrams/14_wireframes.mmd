@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph Desktop["Desktop Wireframe (1280px)"]
+    DN["Nav: Brand | Projects | Stack | Contact | Dashboard CTA"]
+    DH["Hero: Title + Lead + Buttons | Key Signals Panel"]
+    DP["Projects: 4 x 2 Grid (Modules M1-M8)"]
+    DT["Stack Table: Layer | Service | Purpose"]
+    DF["Contact: Info & Rules | Form (Name, Email, Message, Submit)"]
+    DFO["Footer: Nancy Verma (2302616) | GNDEC Ludhiana"]
+    DN --> DH --> DP --> DT --> DF --> DFO
+  end
+
+  subgraph Mobile["Mobile Wireframe (375px — No Horizontal Scroll)"]
+    MN["Header: Brand + Hamburger Menu"]
+    MH["Hero Stacked + Signals Card"]
+    MP["Single-column Module Cards"]
+    MF["Full-width Form & Submit Button"]
+    MN --> MH --> MP --> MF
+  end
+

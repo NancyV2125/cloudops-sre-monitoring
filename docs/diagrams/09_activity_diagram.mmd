@@ -1,0 +1,14 @@
+flowchart TD
+  Start(["User opens Contact Form"]) --> Fill["Enter name, email, message"]
+  Fill --> ClientVal{"Client Validation OK?"}
+  ClientVal -- No --> InlineErr["Show inline field error"] --> Fill
+  ClientVal -- Yes --> Post["POST /feedback (JSON)"]
+  Post --> ServerParse{"Valid JSON & Fields?"}
+  ServerParse -- No --> R400["Return 400 Bad Request"]
+  ServerParse -- Yes --> RL{"Under Rate Limit?"}
+  RL -- No --> R429["Return 429 Too Many Requests"]
+  RL -- Yes --> Store{"Firestore Write OK?"}
+  Store -- No --> R500["Log ERROR & Return 500"]
+  Store -- Yes --> R201["Return 201 Created + message_id"]
+  R201 --> End(["Show Success Message & Reset Form"])
+
